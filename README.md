@@ -1,6 +1,20 @@
-# Horizun Civil 3D MCP
+# Horizun Civil 3D MCP (Community, 0.9.7)
 
 The bridge between Codex, Claude (or any MCP client) and a running **Autodesk Civil 3D**, by Horizun Group.
+
+> **This edition is frozen at 0.9.7 and gets no new features or fixes.** Development continues in
+> **Horizun Civil 3D MCP PRO**, a private edition installed and updated through the
+> [Horizun Suite](https://horizunhub.com/apps/horizun-suite/).
+>
+> | | Community (this repo) | PRO |
+> |---|---|---|
+> | Latest version | 0.9.7 (2026-11-03) | 0.9.14 and newer |
+> | Civil 3D | 2024; 2025 on .NET 8 (not 2025.2.7 and later, which run .NET 10); 2026 (the .NET 10 build is a separate ZIP) | 2024, 2025, 2026 and 2027 in one package |
+> | Installer | Looks in Program Files, or takes `-AcadRoots` | Also finds Civil 3D installed in other folders |
+> | License | Apache 2.0, source here | Proprietary |
+>
+> The 0.9.7 release below still installs and works as documented. Issues filed here are read but no longer fixed;
+> for support, contact Horizun through [horizunhub.com](https://horizunhub.com).
 
 It is a product of its own, separate from Horizun Revit MCP, but it keeps the same contract:
 
