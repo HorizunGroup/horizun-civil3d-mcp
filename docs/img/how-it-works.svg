@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" role="img" aria-label="You ask Claude, ChatGPT or Codex in plain language. Horizun Civil 3D MCP, with 28 tools, works on the drawing open in Autodesk Civil 3D (surfaces, alignments, profiles, corridors, pipe networks, points, labels, layouts) and exports LandXML, DWG and a terrain package for Revit." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Horizun Civil 3D MCP</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<rect width="900" height="400" rx="14" fill="#0b1320"/>
+<text x="40" y="52" font-size="21" font-weight="700" fill="#fbbf24">Horizun Civil 3D MCP</text>
+<text x="40" y="76" font-size="13" fill="#94a3b8">You describe the work. Every change is a dry run first and is re-read from the drawing after it is applied.</text>
+<rect x="40" y="150" width="180" height="104" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="130" y="190" text-anchor="middle" font-size="15" font-weight="600" fill="#f1f5f9">Claude, ChatGPT</text>
+<text x="130" y="211" text-anchor="middle" font-size="15" font-weight="600" fill="#f1f5f9">or Codex</text>
+<text x="130" y="235" text-anchor="middle" font-size="12.5" fill="#94a3b8">plain language</text>
+<line x1="228" y1="202" x2="290" y2="202" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="300" y="150" width="210" height="104" rx="10" fill="#0b1320" stroke="#fbbf24" stroke-width="2"/>
+<text x="405" y="190" text-anchor="middle" font-size="15.5" font-weight="700" fill="#fbbf24">Horizun Civil 3D MCP</text>
+<text x="405" y="213" text-anchor="middle" font-size="12.5" fill="#cbd5e1">28 tools · dry run first</text>
+<text x="405" y="232" text-anchor="middle" font-size="12.5" fill="#cbd5e1">verified after writing</text>
+<path d="M518 190 C548 190 548 130 580 130" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M518 214 C548 214 548 290 580 290" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="588" y="86" width="276" height="92" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="606" y="116" font-size="14.5" font-weight="600" fill="#f1f5f9">Your open Civil 3D drawing</text>
+<text x="606" y="139" font-size="12.5" fill="#94a3b8">Surfaces, alignments, profiles, corridors,</text>
+<text x="606" y="157" font-size="12.5" fill="#94a3b8">pipe networks, points, labels and layouts</text>
+<rect x="588" y="246" width="276" height="92" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="606" y="276" font-size="14.5" font-weight="600" fill="#f1f5f9">Exports</text>
+<text x="606" y="299" font-size="12.5" fill="#94a3b8">LandXML and DWG, and a terrain package</text>
+<text x="606" y="317" font-size="12.5" fill="#94a3b8">that Revit turns into a Toposolid</text>
+<text x="40" y="374" font-size="12.5" fill="#64748b">It runs on your Windows PC through a local named pipe. It opens no network listener.</text>
+</svg>
