@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" role="img" aria-label="Le pides a Claude, ChatGPT o Codex con tus palabras. Horizun Civil 3D MCP, con 28 herramientas, trabaja sobre el dibujo abierto en Autodesk Civil 3D (superficies, alineamientos, perfiles, corredores, redes, puntos, etiquetas, planos) y exporta LandXML, DWG y un paquete de terreno para Revit." font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Horizun Civil 3D MCP</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<rect width="900" height="400" rx="14" fill="#0b1320"/>
+<text x="40" y="52" font-size="21" font-weight="700" fill="#fbbf24">Horizun Civil 3D MCP</text>
+<text x="40" y="76" font-size="13" fill="#94a3b8">Describes el trabajo. Cada cambio se ensaya primero y se relee del dibujo después de aplicarlo.</text>
+<rect x="40" y="150" width="180" height="104" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="130" y="190" text-anchor="middle" font-size="15" font-weight="600" fill="#f1f5f9">Claude, ChatGPT</text>
+<text x="130" y="211" text-anchor="middle" font-size="15" font-weight="600" fill="#f1f5f9">o Codex</text>
+<text x="130" y="235" text-anchor="middle" font-size="12.5" fill="#94a3b8">con tus palabras</text>
+<line x1="228" y1="202" x2="290" y2="202" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="300" y="150" width="210" height="104" rx="10" fill="#0b1320" stroke="#fbbf24" stroke-width="2"/>
+<text x="405" y="190" text-anchor="middle" font-size="15.5" font-weight="700" fill="#fbbf24">Horizun Civil 3D MCP</text>
+<text x="405" y="213" text-anchor="middle" font-size="12.5" fill="#cbd5e1">28 herramientas · ensayo</text>
+<text x="405" y="232" text-anchor="middle" font-size="12.5" fill="#cbd5e1">relectura tras escribir</text>
+<path d="M518 190 C548 190 548 130 580 130" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M518 214 C548 214 548 290 580 290" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="588" y="86" width="276" height="92" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="606" y="116" font-size="14.5" font-weight="600" fill="#f1f5f9">Tu dibujo abierto en Civil 3D</text>
+<text x="606" y="139" font-size="12.5" fill="#94a3b8">Superficies, alineamientos, perfiles, corredores,</text>
+<text x="606" y="157" font-size="12.5" fill="#94a3b8">redes de tubería, puntos, etiquetas y planos</text>
+<rect x="588" y="246" width="276" height="92" rx="10" fill="#111c2e" stroke="#2b3b55"/>
+<text x="606" y="276" font-size="14.5" font-weight="600" fill="#f1f5f9">Exportaciones</text>
+<text x="606" y="299" font-size="12.5" fill="#94a3b8">LandXML y DWG, y un paquete de terreno</text>
+<text x="606" y="317" font-size="12.5" fill="#94a3b8">que Revit convierte en Toposolid</text>
+<text x="40" y="374" font-size="12.5" fill="#64748b">Corre en tu PC con Windows por un canal local. No abre puertos de red.</text>
+</svg>

@@ -1,207 +1,143 @@
-# Horizun Civil 3D MCP (Community, 0.9.7)
+# Horizun Civil 3D MCP: an MCP server that puts an AI agent to work inside Autodesk Civil 3D
 
-The bridge between Codex, Claude (or any MCP client) and a running **Autodesk Civil 3D**, by Horizun Group.
+**Horizun Civil 3D MCP** is an open-source Model Context Protocol (MCP) server for **Autodesk Civil 3D**. It lets an AI agent in Claude, ChatGPT or Codex read and edit the open drawing: surfaces, alignments, profiles, corridors, pipe networks, points and sheets. Every write is a dry run first and is re-read after it is applied. Made for civil engineers and designers by Horizun Group (Miami, USA). Apache-2.0. This free edition is 0.9.7; the current edition is Horizun Civil 3D MCP Pro.
 
-> **This edition is frozen at 0.9.7 and gets no new features or fixes.** Development continues in
-> **Horizun Civil 3D MCP PRO**, a private edition installed and updated through the
-> [Horizun Suite](https://horizunhub.com/apps/horizun-suite/).
->
-> | | Community (this repo) | PRO |
-> |---|---|---|
-> | Latest version | 0.9.7 (2026-11-03) | 0.9.14 and newer |
-> | Civil 3D | 2024; 2025 on .NET 8 (not 2025.2.7 and later, which run .NET 10); 2026 (the .NET 10 build is a separate ZIP) | 2024, 2025, 2026 and 2027 in one package |
-> | Installer | Looks in Program Files, or takes `-AcadRoots` | Also finds Civil 3D installed in other folders |
-> | License | Apache 2.0, source here | Proprietary |
->
-> The 0.9.7 release below still installs and works as documented. Issues filed here are read but no longer fixed;
-> for support, contact Horizun through [horizunhub.com](https://horizunhub.com).
+![Horizun Civil 3D MCP connects Claude, ChatGPT or Codex to the drawing open in Autodesk Civil 3D](docs/img/how-it-works.svg)
 
-It is a product of its own, separate from Horizun Revit MCP, but it keeps the same contract:
+**v0.9.7** · 28 tools · Windows · Civil 3D 2024, 2025 and 2026 · Claude Desktop, Claude Code, Codex and ChatGPT · December 2026 · [Español](README.es.md)
 
-v0.9.7 includes surface deviation/tolerance/RMSE comparisons, corridor targets and
-guarded split/merge, region/material quantity estimates, editable COGO CSV and
-explicitly refreshed alignment-linked viewports. Terrain export carries an exact
-OBJ mesh with a separate Revit rollback receiver. See [engineering evidence](docs/CIVIL3D.md);
-these additions have native fixture evidence on Civil 3D 2025. See the
-[acceptance report](docs/ACCEPTANCE_20261005.md) for results and limits.
+**[Download 0.9.7](https://github.com/HorizunGroup/horizun-civil3d-mcp/releases/tag/v0.9.7)** · [Reference](docs/REFERENCE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Civil 3D MCP Pro](https://horizunhub.com/en/apps/horizun-civil3d-mcp-pro/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp)
 
-- **Typed tools never report work they did not verify.** Every typed write is re-read from the drawing in a new transaction
-  after the commit. If the drawing does not hold what was asked for, the call is an error, even when nothing threw.
-- **Typed writes are dry runs by default.** A dry run returns the plan and a single-use `confirmation_token`. The token
-  is bound to the drawing, to the exact request and to the plan it resolved. You apply the write with
-  `dry_run=false` plus that token.
-- **Everything is resolved before the transaction.** A missing or ambiguous name is refused, and the refusal
-  lists the candidates. Nothing is guessed.
-- **One Civil 3D operation at a time.** Requests go through a bounded FIFO queue. If Civil 3D is busy (a command
-  or a modal dialog is open), the call is refused with "busy" and nothing runs. The bridge never sends ESC.
-- **Units are explicit.** Every answer states the drawing's linear, area and volume units.
-- **No network listener.** The bridge only uses a local named pipe, restricted to the current user, plus a
-  256-bit token.
+## Which edition to use: Community 0.9.7 (free) or Pro (current)
 
-```
-Claude / MCP client
-      |  MCP over stdio
-horizun-civil3d-mcp.exe          (src/Horizun.Civil3D.Server)
-      |  named pipe "Horizun.Civil3D-<pid>-<random>" + token (server pid checked before sending)
-Horizun.Civil3D.dll in acad.exe  (src/Horizun.Civil3D.Plugin)
-      |  RequestGate (FIFO, 16) -> main thread, application context -> DocumentLock -> Transaction
-Civil 3D .NET API (AeccDbMgd) + AutoCAD .NET API
-```
-
-## Tools (v0.9.7, 28 tools and 163 declared actions)
-
-The action count comes from the contract's `action` enums. Six tools have no action enum.
-See [capability review](docs/CAPABILITY_REVIEW.md) and use `horizun_c3d_capabilities` to
-discover action parameters and permission requirements. Declaration and compilation
-do not establish live support; see [the evidence matrix](docs/CIVIL3D.md).
-
-| Tool | Actions | Effect |
+| | Community 0.9.7 (this repository) | Horizun Civil 3D MCP Pro |
 |---|---|---|
-| `horizun_c3d_health` | n/a | read |
-| `horizun_c3d_target` | list / select instance | session |
-| `horizun_c3d_capabilities` | declared tools, actions, schemas and permission checks; filters by tool/effect/text | read, server only |
-| `horizun_c3d_audit` | units, coordinate system, xrefs, stale/invalid references, out-of-date surfaces/corridors | read |
-| `horizun_c3d_document` | `info`, `list_open`, `object_census`, `save`, `undo_last` | read; `save` = full_write; `undo_last` reserved and disabled (always `unsupported`, runs nothing) |
-| `horizun_c3d_query` | `list`, `get` over 15 Civil 3D object types | read |
-| `horizun_c3d_styles` | `list`, `get` (with the objects using each style) | read |
-| `horizun_c3d_surface` | 16 actions: reads, sampling, volumes, compare_design, edits, add_data, paste, elevation/slope analysis, style_display | read / safe_write |
-| `horizun_c3d_grading` | `create_geometric`: geometric grading engine (native gradings have no API) | safe_write |
-| `horizun_c3d_feature_line` | create from polylines, set elevations, rename, export 3D polyline | safe_write |
-| `horizun_c3d_execute_csharp` | Roslyn escape hatch, off by default, self-reported | unsafe_code |
-| `horizun_c3d_probe` | live API signatures | read |
-| `horizun_c3d_alignment` | get, station_offset, create_from_polyline, create_by_pis, create_offset | read / safe_write |
-| `horizun_c3d_profile` | get, elevation_at, check_k, create_from_surface, create_layout, create_view | read / safe_write |
-| `horizun_c3d_sections` | list, get_section, create_sample_lines, create_section_views | read / safe_write |
-| `horizun_c3d_corridor` | get, assemblies (create/import), create, add_region, rebuild, create_surface | read / safe_write |
-| `horizun_c3d_labels` | 15 actions: alignment, surface, profile, notes, segments, set_text, erase | read / safe_write |
-| `horizun_c3d_layers` | list, create, set, set_current, layer states | read / safe_write |
-| `horizun_c3d_entities` | query, get, draw (9 types), set_properties, transform, offset, explode, join, erase | read / safe_write; erase = full_write |
-| `horizun_c3d_dimensions` | linear, aligned, angular, radial, diameter, ordinate, chain/baseline, mleader, set_text | read / safe_write |
-| `horizun_c3d_cad_styles` | text/dim/mleader styles, current, annotation scales, linetypes | read / safe_write |
-| `horizun_c3d_blocks` | list, references, define, insert, set_attributes, set_dynamic, import | read / safe_write |
-| `horizun_c3d_tables` | list, get, create (rows/CSV), set_cells | read / safe_write |
-| `horizun_c3d_layouts` | list, devices, create, rename, viewport, page_setup; delete and plot_pdf = full_write | read / safe_write / full_write |
-| `horizun_c3d_cleanup` | purge_preview, drawing_report, xrefs, standards_check; purge = full_write | read / full_write |
-| `horizun_c3d_pipes` | gravity catalog, list, create_network, add_structures, add_pipes, validate; pressure_list, pressure_get, pressure_create_network, pressure_rename | read / safe_write |
-| `horizun_c3d_points` | list, groups, create, import, elevations_from_surface, group_create; erase / export_csv = full_write | read / safe_write / full_write |
-| `horizun_c3d_exchange` | shortcuts_status, shortcuts_reference; shortcuts_project, shortcuts_publish, export_landxml, export_dwg, export_revit = full_write | read / safe_write / full_write |
+| Status, December 2026 | Available and free. Frozen: no new features or fixes | Current edition, in active development |
+| Licence | Apache-2.0, source here | Included in the Horizun Pro plan |
+| Civil 3D | 2024; 2025 on .NET 8 (not 2025.2.7 and later, which run .NET 10); 2026 (the .NET 10 build is a separate ZIP) | 2024, 2025, 2026 and 2027 in one package |
+| Tools | 28 tools, 163 declared actions | 29 tools, 532 actions: adds corridors with assemblies, superelevation, pressure networks, sections with quantities, and styles, tables and page setups for sheets |
+| Installer | Looks in Program Files, or takes `-AcadRoots` | Also finds Civil 3D installed in other folders |
+| Where to get it | [Release 0.9.7](https://github.com/HorizunGroup/horizun-civil3d-mcp/releases/tag/v0.9.7) | [horizunhub.com/en/apps/horizun-civil3d-mcp-pro](https://horizunhub.com/en/apps/horizun-civil3d-mcp-pro/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp), installed with [Horizun Suite](https://horizunhub.com/en/apps/horizun-suite/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp) |
 
-**Terrain → Revit:** `exchange export_revit` prepares a verified TIN LandXML/manifest
-ZIP; `scripts/prepare-revit-terrain.ps1` validates it and emits a separate Revit
-Toposolid rehearsal request. See [interoperability](docs/INTEROPERABILITY.md).
-Revit 2025 creation/placement was verified on new saved models, including a rotated
-shared-coordinate fixture. Toposolid can retriangulate; the separate DirectShape
-receiver preserves the supplied mesh within an explicit tolerance. These are different representations.
+The 0.9.7 release installs and works as documented. Issues filed here are read but no longer fixed; for support, contact Horizun through [horizunhub.com](https://horizunhub.com/en/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp).
 
-**Live-verified on Civil 3D 2025 (v0.6.9, 2026-10-02): 284/284** with `scripts/verify_live.py` + `scripts/verify_blocks.py` on the fixture drawing. FULL WRITE actions are verified as refused under safe_write. The Horizun Hub ribbon has a **"Canal C#"** button (`HZ_CSHARP`) that turns the C# channel on with a confirmation; it turns itself off at the next Civil 3D start.
+## What you can ask an AI agent to do in Civil 3D
 
-`docs/CIVIL3D.md` holds the capability matrix and the evidence for each capability. `docs/ROADMAP.md` holds the
-plan for later phases.
+- "Audit this drawing: units, coordinate system, broken references and surfaces that are out of date."
+- "Compare the design surface with the existing ground and give me cut and fill volumes."
+- "Create an alignment from this polyline and a profile from the existing ground surface."
+- "Sample the surface elevation at these points and export the table to CSV."
+- "Build a gravity pipe network from these structures and validate it."
+- "Label the alignment stations and prepare the layout with its viewport."
+- "Export the terrain so Revit can turn it into a Toposolid."
 
-## Install (people who use it)
+## Install Horizun Civil 3D MCP in three steps
 
-Codex/Claude plugin manifests, setup/workflow skills and a Claude Desktop `.mcpb`
-builder are now included. The launcher exposes installation/status tools when
-the matching runtime is missing. See [plugin installation and packaging](docs/PLUGIN_INSTALL.md).
-Engineering v0.9.1 was installed and native-tested locally. v0.9.2 disables automatic
-UNDO after a new attribution failure; see [public readiness](docs/PUBLIC_READINESS.md).
-
-Download the latest `horizun-civil3d-mcp-<version>.zip` from this repository's **Releases** page. Nothing is compiled
-on your machine and you do not need the source or the .NET SDK.
+Download `horizun-civil3d-mcp-0.9.7.zip` from [Releases](https://github.com/HorizunGroup/horizun-civil3d-mcp/releases/tag/v0.9.7). Nothing is compiled on your machine and you do not need the source or the .NET SDK.
 
 1. Save your drawings and close every Civil 3D window.
 2. Extract the zip and, inside the extracted folder, run:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -RegisterClaudeDesktop -RegisterTrustedPath
-```
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1 -RegisterClaudeDesktop -RegisterTrustedPath
+   ```
 
-3. Restart Claude Desktop and open Civil 3D. The **Horizun Hub** ribbon tab shows "Estado del puente", plus the two
-   owner switches: **Canal C#** and **Escritura completa**. Both ask for confirmation and turn themselves off the
-   next time Civil 3D starts.
+3. Restart Claude Desktop and open Civil 3D. The **Horizun Hub** ribbon tab shows the bridge status. Ask the agent to call `horizun_c3d_health`: it names the active drawing, its units and its coordinate system.
 
-Every installed file is checked against the package (SHA-256), and a failed install rolls back.
+Every installed file is checked against the package (SHA-256), and a failed install rolls back. Claude Code and Codex install it as a plugin, and Claude Desktop can also use the release `.mcpb`: [plugin installation](docs/PLUGIN_INSTALL.md). ChatGPT connects through OpenAI's Secure MCP Tunnel: [ChatGPT setup](docs/CHATGPT.md).
 
-## Learn to direct it
+## Compatibility: Civil 3D versions and AI clients
 
-Horizun Hub teaches, in Spanish, how to direct AI agents in real construction and design work — and how to review what they deliver before you sign it. A course for this MCP is in preparation; meanwhile, the [Academia](https://horizunhub.com/academia/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp) covers directing agents in Revit, Microsoft Project and Power BI.
+As of December 2026, for the Community edition 0.9.7:
 
-New to agents? Level 1 of [Opera agentes de IA desde cero](https://horizunhub.com/academia/agentes-ia-desde-cero/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp) is free with an account.
-
-## Develop (Horizun developers)
-
-Build targets include **Civil 3D 2024 and 2026**, with 2025/2027 retained. Use the
-.NET 10 SDK and the actual Autodesk DLLs for the year/update being built. Core now
-targets Framework 4.8, .NET 8 and .NET 10. Civil 3D 2026 changes runtime at 2026.2.2;
-the installer inspects DLL metadata to select it. **Complete add-ins compile for
-2024 and both 2026 runtimes against signed Autodesk references. Live validation
-for those years remains pending.** See [COMPATIBILITY.md](docs/COMPATIBILITY.md).
-
-- Branches: `develop` is where work happens; `main` only receives tested versions, and every version on `main` is
-  tagged and published as a Release.
-- `pwsh scripts/install.ps1 -RegisterClaudeDesktop` builds from source and installs the **development edition**. It
-  adds a "Desarrollo" ribbon panel with **Sondeo API** and **Dibujo de ensayo** (the deterministic test drawing that
-  `scripts/verify_live.py` checks against).
-- `pwsh scripts/install.ps1 -Edition release -PackageOut horizun-civil3d-mcp-<version>.zip` builds the **release
-  edition** (no developer panel) as an installable zip for a GitHub Release.
-- `-DryRun` builds and stages everything without installing anything.
-- AI assistants: start with `CLAUDE.md` / `AGENTS.md` and `docs/handoff/00_START_HERE.md`. Personal working notes go
-  in `.local/`, which git ignores.
-
-## Surface tool
-
-`horizun_c3d_surface` has 16 actions for reads, sampling, volumes, design comparison and confirmed, verified
-surface edits. Live-verified on Civil 3D 2025 against the deterministic fixture (`HZ_BUILD_FIXTURE` +
-`scripts/verify_live.py`): list, get, sample_elevation, volumes_report, compare_design, rename, duplicate_style,
-set_style, create_tin, create_volume, rebuild, add_data and paste. `apply_elevation_analysis`,
-`apply_slope_analysis` and `style_display` are built and unit-tested only (B + T) until their live gate runs.
-The bridge does not undo writes (`undo_last` is disabled); use native Civil 3D UNDO. See
-[surface operations](docs/SURFACES.md) and [the evidence matrix](docs/CIVIL3D.md).
-
-## ChatGPT
-
-ChatGPT can use this stdio server through OpenAI Secure MCP Tunnel. The installer includes isolated Civil 3D helpers; account setup and a real ChatGPT tool call complete the connection. See [ChatGPT setup and validation](docs/CHATGPT.md).
-
-For an existing Civil 3D MCP installation, add only the helpers with `pwsh scripts/install-client-tools.ps1`; Civil 3D can remain open.
-
-## Permission profiles
-
-Profiles live in `%USERPROFILE%\.horizun\civil3d\settings.json`. Both the server and the plug-in read them.
-They apply to **all Civil 3D instances of this Windows user**, as in Horizun Revit.
-Selecting an instance does not isolate its permissions:
-
-```json
-{ "permission_profile": "safe_write", "allowed_tools": [], "denied_tools": [], "enable_execute_csharp": false, "paused": false }
-```
-
-| Profile | What it allows |
+| | |
 |---|---|
-| `read_only` | Reading only |
-| `safe_write` | Default. Typed drawing edits, each one undo group for native Civil 3D UNDO (the bridge does not undo them) |
-| `full_write` | Also save, export and data shortcuts |
-| `unsafe_code` | Also the C# escape hatch, together with `enable_execute_csharp` |
+| Operating system | Windows |
+| Autodesk Civil 3D | 2024, 2025 (on .NET 8, before update 2025.2.7) and 2026. Civil 3D 2027 is supported in the Pro edition. [Details by year and update](docs/COMPATIBILITY.md) |
+| AI clients | Claude Desktop, Claude Code, Codex, ChatGPT (through OpenAI's Secure MCP Tunnel) and other MCP clients over stdio |
+| Units and permissions | Every answer states the drawing's units. Profiles: `read_only`, `safe_write` (default), `full_write`, `unsafe_code` |
 
-A settings file that cannot be parsed, or that names an unknown profile or an unknown tool in `allowed_tools` /
-`denied_tools` (names are exact, e.g. `horizun_c3d_cleanup`), fails closed to `read_only`.
+## What the 28 tools cover
 
-The C# escape hatch is arbitrary code, not a sandbox. `mode=query` aborts only
-the supplied transaction; a script can still commit its own transaction or write
-files. Typed drawing writes retain dry runs and post-commit verification.
-Automatic `undo_last` is disabled in v0.9.2 and returns `unsupported` before changing
-anything. Use native Civil 3D UNDO manually and inspect the result. Scripts and
-external files/settings have no drawing-level inverse guarantee.
+| Area | What the agent can do |
+|---|---|
+| Drawing | Health, audit, object census, queries over 15 Civil 3D object types, styles |
+| Surfaces | Reads, sampling, volumes, design comparison, edits, elevation and slope analysis, geometric grading, feature lines |
+| Road design | Alignments, profiles and profile views, sample lines and section views, corridors and corridor surfaces |
+| Networks and points | Gravity and pressure pipe networks, COGO points and point groups |
+| Drafting and sheets | Layers, entities, dimensions, blocks, tables, labels, layouts and PDF plotting |
+| Exchange | Data shortcuts, LandXML, DWG and the terrain package for Revit |
 
-See the [cross-product review](docs/CROSS_PRODUCT_REVIEW.md) for the comparison
-with Revit, Navisworks, Power BI and Microsoft Project and the remaining live gates.
+Tool by tool, with the effect of each action: [reference](docs/REFERENCE.md#tools-v097-28-tools-and-163-declared-actions).
 
-## Develop
+## How writes work
 
-```bash
-dotnet test tests/Horizun.Civil3D.Core.Tests            # no Civil 3D needed
-dotnet build src/Horizun.Civil3D.Plugin -p:Civil3DYear=2025
-dotnet run --project tools/Horizun.Civil3D.ApiProbe -- --year 2025 Autodesk.Civil.DatabaseServices.TinSurface
-```
+- **Dry run by default.** A dry run returns the plan and a single-use `confirmation_token`, bound to the drawing, to the exact request and to the plan. You apply the write with that token.
+- **Re-read after the commit.** Every typed write is read back from the drawing in a new transaction. If the drawing does not hold what was asked for, the call is an error.
+- **Nothing is guessed.** A missing or ambiguous name is refused, and the refusal lists the candidates.
+- **It never interrupts you.** If Civil 3D is busy with a command or a dialog, the call is refused and nothing runs.
 
-Read `CLAUDE.md` before contributing.
+## Civil 3D next to Revit, Navisworks, MS Project and Power BI
 
-Licensed under Apache 2.0. See `NOTICE` for Autodesk trademarks and for the work this project derives from.
+Horizun makes one MCP server per application, and the agent carries files from one to the next. From Civil 3D, the terrain goes to [Horizun Revit MCP](https://github.com/HorizunGroup/horizun-revit-mcp) as a LandXML package that Revit turns into an editable Toposolid. Which connections are tested live: [Horizun ecosystem](https://horizunhub.com/en/ecosystem/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp).
+
+## Security and privacy
+
+- **No network listener.** The bridge uses a local named pipe, restricted to the current Windows user, plus a 256-bit token.
+- **You decide what it may do.** The default profile allows typed drawing edits; saving, exporting and arbitrary C# need a profile the owner turns on.
+- **What your AI client sees.** Tool results go to the AI client you connected, under its terms.
+
+Report a vulnerability: [SECURITY.md](SECURITY.md).
+
+## Courses
+
+Horizun Academy teaches, in Spanish, how to direct AI agents in construction and design work: [Academia](https://horizunhub.com/academia/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp). Free with an account: level 1 of [Opera agentes de IA desde cero](https://horizunhub.com/academia/agentes-ia-desde-cero/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp).
+
+## FAQ
+
+### What is Horizun Civil 3D MCP?
+
+Horizun Civil 3D MCP is an MCP server and a Civil 3D plug-in that connect an AI assistant to a running Autodesk Civil 3D. The assistant reads and edits the open drawing through typed tools for surfaces, alignments, profiles, corridors, pipe networks, points and sheets. It is made by Horizun Group and the Community edition is open source under Apache-2.0.
+
+### Is there an MCP server for Civil 3D?
+
+Yes. Horizun Civil 3D MCP is an MCP server for Autodesk Civil 3D. The Community edition, 0.9.7, has 28 tools and 163 declared actions for Civil 3D 2024 to 2026. Horizun Civil 3D MCP Pro, the current edition, has 29 tools and 532 actions and adds Civil 3D 2027 (December 2026).
+
+### Is the free edition still available?
+
+Yes. Community 0.9.7 remains in this repository under the Apache-2.0 licence, with its installer and source code. It is frozen: it gets no new features or fixes. Development continues in Horizun Civil 3D MCP Pro, which comes with the Horizun Pro plan and installs with Horizun Suite.
+
+### Can Claude or ChatGPT work in Civil 3D?
+
+Yes, with this server installed. Claude Desktop, Claude Code and Codex connect to it on the same Windows PC as Civil 3D; ChatGPT connects through OpenAI's Secure MCP Tunnel. The agent can audit a drawing, compute surface volumes, create alignments and profiles, build pipe networks, label and prepare layouts.
+
+### Does the AI change my drawing without asking?
+
+No. Typed writes are dry runs by default: the agent first gets the plan and a single-use confirmation token bound to that drawing and that request. The write is applied only with the token, and is then re-read from the drawing. Saving and exporting need a profile the owner enables. Changes can be undone with Civil 3D's own UNDO.
+
+### Which Civil 3D versions does it support?
+
+The Community edition 0.9.7 supports Autodesk Civil 3D 2024, 2025 on .NET 8 (before update 2025.2.7) and 2026, with a separate ZIP for the .NET 10 build of 2026. The Pro edition supports Civil 3D 2024, 2025, 2026 and 2027 in one package.
+
+### Can it send terrain from Civil 3D to Revit?
+
+Yes. The exchange tool exports a verified TIN surface as a LandXML package with a manifest, and a helper script validates it and prepares the request for Revit. Horizun Revit MCP then creates a Toposolid from it.
+
+### Who makes Horizun Civil 3D MCP?
+
+Horizun Group, a digital engineering firm for construction based in Miami, USA, operating since 2018. It also makes MCP servers for Autodesk Revit, Navisworks, Microsoft Project and Power BI, all at [horizunhub.com](https://horizunhub.com/en/?utm_source=github&utm_medium=readme&utm_campaign=horizun-civil3d-mcp).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Reference](docs/REFERENCE.md) | The 28 tools, the write contract, architecture, permission profiles, development |
+| [Compatibility](docs/COMPATIBILITY.md) | Civil 3D years, updates and runtimes |
+| [Plugin installation](docs/PLUGIN_INSTALL.md) · [ChatGPT](docs/CHATGPT.md) | Each client |
+| [Capability matrix and evidence](docs/CIVIL3D.md) · [Acceptance report](docs/ACCEPTANCE_20261005.md) | What was verified live, and its limits |
+| [Surfaces](docs/SURFACES.md) · [Interoperability](docs/INTEROPERABILITY.md) | Surface operations; terrain to Revit |
+| [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) | History of this edition |
+
+## Licence and trademarks
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for Autodesk trademarks and for the work this project derives from. Autodesk, AutoCAD and Civil 3D are registered trademarks of Autodesk, Inc. Horizun Civil 3D MCP is not affiliated with or endorsed by Autodesk.
